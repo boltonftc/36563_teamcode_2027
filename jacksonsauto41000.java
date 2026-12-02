@@ -63,6 +63,8 @@ public class jacksonsauto41000 extends LinearOpMode {
                 .setLinearHeadingInterpolation(pose1.getHeading(), pose2.getHeading())
                 .build();
 
+
+        
         PathChain chain2 = follower.pathBuilder()
                 .addPath(new BezierLine(pose2, pose3))
                 .setLinearHeadingInterpolation(pose2.getHeading(), pose3.getHeading())
@@ -107,7 +109,22 @@ public class jacksonsauto41000 extends LinearOpMode {
         // ── Captured action: Button X pressed here ──
         // TODO: call your subsystem here, e.g. robot.intake.forward(); or robot.intake.reverse();
         // To shoot here, see the lesson "Actions in Autonomous: Make It Shoot".
-        
+                robot.flywheel.toggle();                                  // flywheel ON (default target RPM)
+        for (int i = 0; i < 150 && opModeIsActive(); i++) {       // ~3 s: let it spin up
+            follower.update();                                    // hold our spot
+            robot.update();                                       // make the flywheel actually spin
+            sleep(20);
+        }
+        robot.indexer.feed();                                     // same as holding X
+        for (int i = 0; i < 250 && opModeIsActive(); i++) {       // ~5 s: shoot
+            follower.update();
+            robot.update();
+            sleep(20);
+        }
+        robot.flywheel.toggle();                                  // flywheel OFF
+        robot.indexer.stop();                                     // indexer OFF
+        robot.update();                                           // apply both right away
+
         
         // CAP:ACTION-END seq=3
 

@@ -140,6 +140,12 @@ public class MecanumDrive extends LinearOpMode {
             if (gamepad1.x) robot.indexer.feed();
             else robot.indexer.stop();
 
+            // pollen extractor
+                        // Extractor arm: D-pad down lowers it, D-pad up raises it. The driver decides when.
+            if (gamepad1.dpad_down) robot.extractor.deploy();
+            if (gamepad1.dpad_up) robot.extractor.stow();
+            telemetry.addData("Extractor", robot.extractor.getState());
+            
             // ===============================================
             // Flywheel : Loop
             // Do not remove this comment

@@ -1,11 +1,17 @@
 {
   "lessons": {
-    "16_auto_actions": true
+    "16_auto_actions": true,
+    "19_extractor": true
   },
   "quiz": {
     "16_auto_actions": {
       "attempts": 1,
       "best": 8,
+      "passed": true
+    },
+    "19_extractor": {
+      "attempts": 1,
+      "best": 10,
       "passed": true
     }
   }

@@ -65,6 +65,9 @@ public class Robot {
     // ===============================================
     public final Localization localization;
 
+              // with the other subsystem fields:
+    public final Extractor extractor;
+
     // The scheduler's to-do list: every subsystem that needs update() called each loop.
     private final List<Subsystem> subsystems = new ArrayList<>();
 
@@ -118,6 +121,12 @@ public class Robot {
         // ===============================================
         localization = new Localization(hardwareMap);
         subsystems.add(localization);
+
+  
+
+    // in the constructor, with the other subsystems:
+    extractor = new Extractor(hardwareMap);
+    subsystems.add(extractor);
     }
 
     /*

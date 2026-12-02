@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
-// CAP:FILE version=1
+// CAP:FILE version=2
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
 import com.pedropathing.control.PIDFCoefficients;
@@ -17,10 +17,15 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 // below are left in place: don't remove/reorder a "// CAP:POSE" line or a "// CAP:ACTION"/"// CAP:ACTION-END"
 // pair. You MAY add your own code between a CAP:ACTION line and its matching CAP:ACTION-END -- that's
 // the only region this tool preserves verbatim when the file is loaded back into the capture GUI.
+//
+// Coordinates: inches from the field center, seen from YOUR drivers (red or blue -- the field is the same
+// from both sides): +X = their right, +Y = away from them, heading in degrees counter-clockwise from +X
+// (90 = facing away from the drivers). On blue, place the robot on the mirror-image spot. TeleOp and
+// auto-aim use the same frame, so the pose this auto ends at can be handed straight to TeleOp.
 @Autonomous(name = "jacksonsauto40000", group = "Captured")
 public class jacksonsauto40000 extends LinearOpMode {
 
-    private static final double SPEED = 1;
+    private static final double SPEED = 0.5;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -43,13 +48,32 @@ public class jacksonsauto40000 extends LinearOpMode {
         Follower follower = new Follower(constants, localizer, drivetrain);
 
         // CAP:POSE seq=1 kind=init
-        Pose pose1 = new Pose(65.43, 35.18, Math.toRadians(180.0));
+        Pose pose1 = new Pose(10.24, -67.34, Math.toRadians(90.0));
         // CAP:POSE seq=2 kind=pose
-        Pose pose2 = new Pose(13.21, 61.48, Math.toRadians(90.0));
+        Pose pose2 = new Pose(61.48, -13.21, Math.toRadians(0.0));
+        // CAP:POSE seq=4 kind=pose
+        Pose pose3 = new Pose(58.80, -38.27, Math.toRadians(89.8));
+        // CAP:POSE seq=5 kind=pose
+        Pose pose4 = new Pose(16.67, -44.59, Math.toRadians(89.8));
+        // CAP:POSE seq=6 kind=pose
+        Pose pose5 = new Pose(-14.78, -54.77, Math.toRadians(89.8));
+        // CAP:POSE seq=7 kind=pose
+        Pose pose6 = new Pose(-31.47, -63.29, Math.toRadians(89.8));
 
         PathChain chain1 = follower.pathBuilder()
                 .addPath(new BezierLine(pose1, pose2))
                 .setLinearHeadingInterpolation(pose1.getHeading(), pose2.getHeading())
+                .build();
+
+        PathChain chain2 = follower.pathBuilder()
+                .addPath(new BezierLine(pose2, pose3))
+                .setLinearHeadingInterpolation(pose2.getHeading(), pose3.getHeading())
+                .addPath(new BezierLine(pose3, pose4))
+                .setLinearHeadingInterpolation(pose3.getHeading(), pose4.getHeading())
+                .addPath(new BezierLine(pose4, pose5))
+                .setLinearHeadingInterpolation(pose4.getHeading(), pose5.getHeading())
+                .addPath(new BezierLine(pose5, pose6))
+                .setLinearHeadingInterpolation(pose5.getHeading(), pose6.getHeading())
                 .build();
 
         Pose startPose = pose1;
@@ -78,8 +102,9 @@ public class jacksonsauto40000 extends LinearOpMode {
         while (opModeIsActive() && follower.isBusy()) {
             follower.update();
             robot.update();
+            saveForTeleOp(follower);
             telemetry.addData("Phase", "Chain 1");
-            telemetryPose(follower, 13.21, 61.48, 90.0);
+            telemetryPose(follower, 61.48, -13.21, 0.0);
         }
 
         // CAP:ACTION seq=3 button=X
@@ -87,37 +112,42 @@ public class jacksonsauto40000 extends LinearOpMode {
         // TODO: call your subsystem here, e.g. robot.intake.forward(); or robot.intake.reverse();
         // To shoot here, see the lesson "Actions in Autonomous: Make It Shoot".
         
+        
+        
         // CAP:ACTION-END seq=3
-        robot.flywheel.toggle();                                  // flywheel ON (default target RPM)
-        for (int i = 0; i < 150 && opModeIsActive(); i++) {       // ~3 s: let it spin up
-            follower.update();                                    // hold our spot
-            robot.update();                                       // make the flywheel actually spin
-            sleep(20);
-        }
-        robot.indexer.feed();                                     // same as holding X
-        for (int i = 0; i < 250 && opModeIsActive(); i++) {       // ~5 s: shoot
+
+        follower.followPath(chain2, SPEED, true);
+        while (opModeIsActive() && follower.isBusy()) {
             follower.update();
             robot.update();
-            sleep(20);
+            saveForTeleOp(follower);
+            telemetry.addData("Phase", "Chain 2");
+            telemetryPose(follower, -31.47, -63.29, 89.8);
         }
-        robot.flywheel.toggle();                                  // flywheel OFF
-        robot.indexer.stop();                                     // indexer OFF
-        robot.update();                                           // apply both right away
 
         drivetrain.breakFollowing();
         robot.intake.off();
 
         Pose finalPose = follower.getPose();
+        saveForTeleOp(follower);
         telemetry.addData("Status", "COMPLETE");
         telemetry.addData("Final pose (x,y,h)", "(%.1f, %.1f, %.1f deg)", finalPose.getX(), finalPose.getY(), Math.toDegrees(finalPose.getHeading()));
         telemetry.update();
+    }
+
+    // Hand the robot's position to TeleOp (lesson "Auto -> TeleOp: Keep Your Place"). The SDK's blackboard survives from one OpMode
+    // to the next, so TeleOp starts out knowing where auto left the robot. Saved every loop, not just at the
+    // end, because the match timer can stop auto partway through a path.
+    private void saveForTeleOp(Follower follower) {
+        Pose p = follower.getPose();
+        blackboard.put("autoPose", new double[] { p.getX(), p.getY(), Math.toDegrees(p.getHeading()) });
     }
 
     // shared per-loop telemetry: coordinate legend + tracked pose vs the active target + error
     private void telemetryPose(Follower follower, double tx, double ty, double thDeg) {
         Pose p = follower.getPose();
         double hDeg = Math.toDegrees(p.getHeading());
-        telemetry.addData("Coords", "FTC/Pedro inches, heading deg CCW+, origin = field center");
+        telemetry.addData("Coords", "inches from field center, +X = your drivers' right, +Y = away from them, heading deg CCW+");
         telemetry.addData("Pinpoint pose (x,y,h)", "(%.1f, %.1f, %.1f)", p.getX(), p.getY(), hDeg);
         telemetry.addData("Target pose  (x,y,h)", "(%.1f, %.1f, %.1f)", tx, ty, thDeg);
         telemetry.addData("Error (dx,dy,dh)", "(%.1f, %.1f, %.1f)", tx - p.getX(), ty - p.getY(), thDeg - hDeg);
