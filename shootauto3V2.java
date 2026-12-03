@@ -1,6 +1,23 @@
 package org.firstinspires.ftc.teamcode;
 
 // CAP:FILE version=3
+// CAP:PLAY-BEGIN  -- written by the Capture tab's "Export Play" button. Change it there, not by hand.
+// title: Algo's Dual Tip on Jupiter
+// start: starts in front of the untipped hive
+// does: 1 shoot
+// does: 2 collects pollen from garden
+// does: 3 shoots
+// does: 4 intakes from flower
+// does: 5 shoots
+// does: 6 parks
+// partners: just park if you want
+// author: CM, WW, KM
+// points.leave: 1
+// points.tips: 2
+// points.park: 1
+// reliability.scored: 9
+// reliability.runs: 10
+// CAP:PLAY-END
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
 import com.pedropathing.control.PIDFCoefficients;

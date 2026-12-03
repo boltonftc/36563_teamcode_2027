@@ -1,6 +1,17 @@
 package org.firstinspires.ftc.teamcode;
 
 // CAP:FILE version=3
+// CAP:PLAY-BEGIN  -- written by the Capture tab's "Export Play" button. Change it there, not by hand.
+// title: The Keis lose park
+// start: corner
+// does: 1 park
+// partners: just do whatever bro
+// author: CM, WW, KM
+// points.leave: 1
+// points.park: 1
+// reliability.scored: 10
+// reliability.runs: 10
+// CAP:PLAY-END
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
 import com.pedropathing.control.PIDFCoefficients;
