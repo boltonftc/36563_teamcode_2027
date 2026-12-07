@@ -2,9 +2,9 @@
   "name": "Gabeofficialcode",
   "package": "org.firstinspires.ftc.teamcode",
   "files": [
-    "DashboardDraw.java",
     "Drivebase.java",
     "Dumper.java",
+    "Extractor.java",
     "Flywheel.java",
     "Hood.java",
     "Indexer.java",
@@ -23,8 +23,8 @@
     "jacksonsauto3000.java",
     "jacksonsauto40000.java",
     "jacksonsauto41000.java",
-    "Extractor.java",
+    "jacksonstomatojuices.java",
     "jacksonstomatosauce.java",
-    "jacksonstomatojuices.java"
+    "jacksonstomatopaste.java"
   ]
 }
