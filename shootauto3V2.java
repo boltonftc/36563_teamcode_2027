@@ -100,7 +100,7 @@ public class shootauto3V2 extends LinearOpMode {
         // CAP:POSE seq=5 kind=pose id=s5
         Pose pose4 = new Pose(52.29, -50.90, Math.toRadians(4.5));
         // CAP:POSE seq=6 kind=pose speed=0.6 id=s6
-        Pose pose5 = new Pose(65.60, -64.70, Math.toRadians(0.0));
+        Pose pose5 = new Pose(67.33, -63.84, Math.toRadians(0.0));
         // CAP:POSE seq=8 kind=pose id=s8
         Pose pose6 = new Pose(61.56, -62.43, Math.toRadians(-1.4));
         // CAP:POSE seq=10 kind=pose id=s10
@@ -114,19 +114,19 @@ public class shootauto3V2 extends LinearOpMode {
         // CAP:POSE seq=15 kind=pose speed=0.6 id=s15
         Pose pose11 = new Pose(-39.70, -26.40, Math.toRadians(177.0));
         // CAP:POSE seq=17 kind=pose speed=0.6 id=s17
-        Pose pose12 = new Pose(-54.50, -23.60, Math.toRadians(-180.0));
+        Pose pose12 = new Pose(-52.86, -24.45, Math.toRadians(-180.0));
         // CAP:POSE seq=19 kind=pose speed=0.6 id=ldkcz
         Pose pose13 = new Pose(-48.99, -23.78, Math.toRadians(-180.0));
         // CAP:POSE seq=20 kind=pose speed=0.6 id=e6bis
-        Pose pose14 = new Pose(-54.70, -23.07, Math.toRadians(176.0));
+        Pose pose14 = new Pose(-52.76, -24.86, Math.toRadians(176.0));
         // CAP:POSE seq=21 kind=pose speed=0.6 id=klwdr
         Pose pose15 = new Pose(-48.46, -23.78, Math.toRadians(-180.0));
         // CAP:POSE seq=22 kind=pose speed=0.6 id=44zhi
-        Pose pose16 = new Pose(-55.05, -23.07, Math.toRadians(-180.0));
+        Pose pose16 = new Pose(-52.17, -25.35, Math.toRadians(-180.0));
         // CAP:POSE seq=23 kind=pose speed=0.6 id=fn3si
         Pose pose17 = new Pose(-48.28, -23.78, Math.toRadians(-180.0));
         // CAP:POSE seq=24 kind=pose speed=0.6 id=kejj1
-        Pose pose18 = new Pose(-54.50, -23.78, Math.toRadians(-180.0));
+        Pose pose18 = new Pose(-53.02, -24.78, Math.toRadians(-180.0));
         // CAP:POSE seq=25 kind=pose speed=0.6 id=9kt78
         Pose pose19 = new Pose(-48.81, -23.78, Math.toRadians(-180.0));
         // CAP:POSE seq=26 kind=pose speed=0.6 id=s19
@@ -271,7 +271,7 @@ public class shootauto3V2 extends LinearOpMode {
             robot.update();
             saveForTeleOp(follower);
             telemetry.addData("Phase", "Chain 2");
-            telemetryPose(follower, 65.60, -64.70, 0.0);
+            telemetryPose(follower, 67.33, -63.84, 0.0);
         }
 
         robot.update();
@@ -316,6 +316,11 @@ public class shootauto3V2 extends LinearOpMode {
         aim.aim(robot.localization, robot.turret);   // final aim from where we stopped (the servo holds it)
         robot.update();
         // CAP:ACTION seq=14 button=X id=s14
+        for (int i = 0; i < 20 && opModeIsActive(); i++) {       // ~5 s: shoot
+            follower.update();
+            robot.update();
+            sleep(20);
+        }
         robot.intake.forward();
         robot.feeder.feed();                                     // same as holding X
         for (int i = 0; i < 20 && opModeIsActive(); i++) {       // ~5 s: shoot
@@ -352,7 +357,7 @@ public class shootauto3V2 extends LinearOpMode {
             robot.update();
             saveForTeleOp(follower);
             telemetry.addData("Phase", "Chain 6");
-            telemetryPose(follower, -54.50, -23.60, -180.0);
+            telemetryPose(follower, -52.86, -24.45, -180.0);
         }
 
         robot.update();
