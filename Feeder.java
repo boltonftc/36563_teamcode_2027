@@ -68,7 +68,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 public class Feeder implements Subsystem {
 
     private static final double FEED_POWER = 1.0;   // full speed while X is held
-
+    private static final double FEED_REVERSE = -0.2;   // full speed while X is held
     private DcMotor motor;            // stays null in the sim (no such motor there)
     private boolean feeding = false;
 
@@ -101,7 +101,7 @@ public class Feeder implements Subsystem {
     @Override
     public void update() {
         if (motor != null) {
-            motor.setPower(feeding ? FEED_POWER : 0.0);
+            motor.setPower(feeding ? FEED_POWER : FEED_REVERSE );
         }
     }
 }
