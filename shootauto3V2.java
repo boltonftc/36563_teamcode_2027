@@ -113,26 +113,14 @@ public class shootauto3V2 extends LinearOpMode {
         Pose pose10 = new Pose(-59.88, -12.42, Math.toRadians(0.0));
         // CAP:POSE seq=15 kind=pose speed=0.6 id=s15
         Pose pose11 = new Pose(-39.70, -26.40, Math.toRadians(177.0));
-        // CAP:POSE seq=17 kind=pose speed=0.6 id=s17
-        Pose pose12 = new Pose(-52.86, -24.45, Math.toRadians(-180.0));
-        // CAP:POSE seq=19 kind=pose speed=0.6 id=ldkcz
-        Pose pose13 = new Pose(-48.99, -23.78, Math.toRadians(-180.0));
-        // CAP:POSE seq=20 kind=pose speed=0.6 id=e6bis
-        Pose pose14 = new Pose(-52.76, -24.86, Math.toRadians(176.0));
-        // CAP:POSE seq=21 kind=pose speed=0.6 id=klwdr
-        Pose pose15 = new Pose(-48.46, -23.78, Math.toRadians(-180.0));
-        // CAP:POSE seq=22 kind=pose speed=0.6 id=44zhi
-        Pose pose16 = new Pose(-52.17, -25.35, Math.toRadians(-180.0));
-        // CAP:POSE seq=23 kind=pose speed=0.6 id=fn3si
-        Pose pose17 = new Pose(-48.28, -23.78, Math.toRadians(-180.0));
-        // CAP:POSE seq=24 kind=pose speed=0.6 id=kejj1
-        Pose pose18 = new Pose(-53.02, -24.78, Math.toRadians(-180.0));
-        // CAP:POSE seq=25 kind=pose speed=0.6 id=9kt78
-        Pose pose19 = new Pose(-48.81, -23.78, Math.toRadians(-180.0));
-        // CAP:POSE seq=26 kind=pose speed=0.6 id=s19
-        Pose pose20 = new Pose(-55.87, -35.51, Math.toRadians(52.0));
-        // CAP:POSE seq=28 kind=pose id=s21
-        Pose pose21 = new Pose(-48.10, -59.20, Math.toRadians(85.0));
+        // CAP:POSE seq=17 kind=pose speed=0.4 id=s17
+        Pose pose12 = new Pose(-54.40, -24.40, Math.toRadians(-180.0));
+        // CAP:POSE seq=19 kind=pose speed=0.6 id=9kt78
+        Pose pose13 = new Pose(-40.30, -34.86, Math.toRadians(-180.0));
+        // CAP:POSE seq=20 kind=pose speed=0.6 id=s19
+        Pose pose14 = new Pose(-57.81, -39.41, Math.toRadians(52.0));
+        // CAP:POSE seq=22 kind=pose id=s21
+        Pose pose15 = new Pose(-48.10, -59.20, Math.toRadians(85.0));
 
         PathChain chain1 = follower.pathBuilder()
                 .addPath(new BezierLine(pose1, pose2))
@@ -180,23 +168,11 @@ public class shootauto3V2 extends LinearOpMode {
                 .setLinearHeadingInterpolation(pose12.getHeading(), pose13.getHeading())
                 .addPath(new BezierLine(pose13, pose14))
                 .setLinearHeadingInterpolation(pose13.getHeading(), pose14.getHeading())
-                .addPath(new BezierLine(pose14, pose15))
-                .setLinearHeadingInterpolation(pose14.getHeading(), pose15.getHeading())
-                .addPath(new BezierLine(pose15, pose16))
-                .setLinearHeadingInterpolation(pose15.getHeading(), pose16.getHeading())
-                .addPath(new BezierLine(pose16, pose17))
-                .setLinearHeadingInterpolation(pose16.getHeading(), pose17.getHeading())
-                .addPath(new BezierLine(pose17, pose18))
-                .setLinearHeadingInterpolation(pose17.getHeading(), pose18.getHeading())
-                .addPath(new BezierLine(pose18, pose19))
-                .setLinearHeadingInterpolation(pose18.getHeading(), pose19.getHeading())
-                .addPath(new BezierLine(pose19, pose20))
-                .setLinearHeadingInterpolation(pose19.getHeading(), pose20.getHeading())
                 .build();
 
         PathChain chain8 = follower.pathBuilder()
-                .addPath(new BezierLine(pose20, pose21))
-                .setLinearHeadingInterpolation(pose20.getHeading(), pose21.getHeading())
+                .addPath(new BezierLine(pose14, pose15))
+                .setLinearHeadingInterpolation(pose14.getHeading(), pose15.getHeading())
                 .build();
 
         Pose startPose = pose1;
@@ -350,14 +326,14 @@ public class shootauto3V2 extends LinearOpMode {
         robot.update();
         // CAP:ACTION-END seq=16
 
-        follower.followPath(chain6, 0.6, true);
+        follower.followPath(chain6, 0.4, true);
         while (opModeIsActive() && follower.isBusy()) {
             follower.update();
             aim.aim(robot.localization, robot.turret);   // keep the turret on the hive while driving
             robot.update();
             saveForTeleOp(follower);
             telemetry.addData("Phase", "Chain 6");
-            telemetryPose(follower, -52.86, -24.45, -180.0);
+            telemetryPose(follower, -54.40, -24.40, -180.0);
         }
 
         robot.update();
@@ -368,6 +344,13 @@ public class shootauto3V2 extends LinearOpMode {
         // TODO: call your subsystem here, e.g. robot.intake.forward(); or robot.intake.reverse();
         // To shoot here, see the lesson "Actions in Autonomous: Make It Shoot".
         // CAP:ACTION-END seq=18
+        // STUDENT-CODE-BEGIN
+        for (int i = 0; i < 50 && opModeIsActive(); i++) {       // ~5 s: shoot
+            follower.update();
+            robot.update();
+            sleep(20);
+        }
+        // STUDENT-CODE-END
 
         follower.followPath(chain7, 0.6, true);
         while (opModeIsActive() && follower.isBusy()) {
@@ -376,13 +359,13 @@ public class shootauto3V2 extends LinearOpMode {
             robot.update();
             saveForTeleOp(follower);
             telemetry.addData("Phase", "Chain 7");
-            telemetryPose(follower, -55.87, -35.51, 52.0);
+            telemetryPose(follower, -57.81, -39.41, 52.0);
         }
 
         robot.update();
         aim.aim(robot.localization, robot.turret);   // final aim from where we stopped (the servo holds it)
         robot.update();
-        // CAP:ACTION seq=27 button=X id=s20
+        // CAP:ACTION seq=21 button=X id=s20
         robot.extractor.stow();
  robot.intake.forward();
         robot.feeder.feed();                                     // same as holding X
@@ -393,7 +376,7 @@ public class shootauto3V2 extends LinearOpMode {
         }
         robot.feeder.stop();                                     // indexer OFF
         robot.update();
-        // CAP:ACTION-END seq=27
+        // CAP:ACTION-END seq=21
 
         follower.followPath(chain8, SPEED, true);
         while (opModeIsActive() && follower.isBusy()) {
