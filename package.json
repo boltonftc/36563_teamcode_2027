@@ -3,10 +3,8 @@
   "package": "org.firstinspires.ftc.teamcode",
   "files": [
     "Drivebase.java",
-    "Dumper.java",
     "Extractor.java",
     "Flywheel.java",
-    "Hood.java",
     "Indexer.java",
     "Intake.java",
     "Localization.java",
@@ -24,7 +22,7 @@
     "jacksonsauto40000.java",
     "jacksonsauto41000.java",
     "jacksonstomatojuices.java",
-    "jacksonstomatosauce.java",
-    "jacksonstomatopaste.java"
+    "jacksonstomatopaste.java",
+    "jacksonstomatosauce.java"
   ]
 }

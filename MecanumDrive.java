@@ -161,8 +161,6 @@ public class MecanumDrive extends LinearOpMode {
             // Do not remove this comment
             // Add your hood aim code below
             // ===============================================
-            // Right stick LEFT/RIGHT aims the hood (up/down trims the flywheel target).
-            robot.hood.aim(gamepad1.right_stick_x);
 
             // ===============================================
             // Gamepad : Read
@@ -208,7 +206,6 @@ public class MecanumDrive extends LinearOpMode {
             telemetry.addData("Flywheel RPM", "%.0f", robot.flywheel.getRpm());
             telemetry.addData("Target RPM", "%.0f", robot.flywheel.getTarget());
             telemetry.addData("RPM error", "%.0f", robot.flywheel.getTarget() - robot.flywheel.getRpm());
-            telemetry.addData("Hood", "%.2f", robot.hood.getPosition());
             // ===============================================
             // Localization : Telemetry
             // Do not remove this comment

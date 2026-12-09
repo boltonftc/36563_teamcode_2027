@@ -56,7 +56,6 @@ public class Robot {
     // Do not remove this comment
     // A later lesson builds the Hood subsystem here
     // ===============================================
-    public final Hood hood;
 
     // ===============================================
     // Localization : Field
@@ -111,8 +110,7 @@ public class Robot {
         // Do not remove this comment
         // Add your Hood construction below
         // ===============================================
-        hood = new Hood(hardwareMap);
-        subsystems.add(hood);
+
 
         // ===============================================
         // Localization : Setup
