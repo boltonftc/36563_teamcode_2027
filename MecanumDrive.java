@@ -54,6 +54,10 @@ public class MecanumDrive extends LinearOpMode {
         // Do not remove this comment
         // Your four drive motors are created here, in INIT.
         // ===============================================
+        // Did auto just run? Pick up its note, and read where the Pinpoint says we are RIGHT NOW --
+        // before new Robot() below zeroes it. The Pinpoint kept counting after auto's last note.
+        Object fromAuto = blackboard.remove("autoPose");
+        double[] livePose = Localization.readLivePose(hardwareMap);
         // Build the whole robot. Every subsystem's constructor runs here (finding its motors and
         // servos), so it must happen during INIT, before the match starts.
         Robot robot = new Robot(hardwareMap);
@@ -77,12 +81,19 @@ public class MecanumDrive extends LinearOpMode {
 
         // START: pause here until the driver presses the play button.
         waitForStart();
-        // Where are we? If auto just ran, it left the robot's position on the blackboard.
-        // remove() uses it up, so a later TeleOp run can't pick up an old, stale position.
-        Object fromAuto = blackboard.remove("autoPose");
+        // Where are we? If auto just ran, put the Pinpoint back where it was before INIT zeroed it.
+        // Its own reading wins if it agrees with auto's note (within 8" and 10 deg) -- it also counted
+        // any coasting after the note. If they disagree, something reset the Pinpoint in between, so
+        // use the note. Still wrong? Park at HOME and hold RB.
+        String poseFrom = "unknown -- park at HOME, hold RB";
         if (fromAuto instanceof double[]) {
-            double[] p = (double[]) fromAuto;
+            double[] note = (double[]) fromAuto;
+            boolean pinpointAgrees = livePose != null
+                    && Math.hypot(livePose[0] - note[0], livePose[1] - note[1]) <= 8.0
+                    && Math.abs(Math.IEEEremainder(livePose[2] - note[2], 360.0)) <= 10.0;
+            double[] p = pinpointAgrees ? livePose : note;
             robot.localization.setPose(p[0], p[1], p[2]);
+            poseFrom = pinpointAgrees ? "auto (Pinpoint)" : "auto's note (Pinpoint disagreed)";
         }
         AutoAim aim = new AutoAim();
         ElapsedTime rbHeld = new ElapsedTime();   // a stopwatch for "hold RB for half a second"
@@ -107,12 +118,17 @@ public class MecanumDrive extends LinearOpMode {
             // Do not remove this comment
             // Read the heading, show it, and reset it on the right bumper
             // ===============================================
-            double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+            // Field-centric "forward": once we know our field pose (from auto or HOME), use the Pinpoint's
+            // FIELD heading -- the IMU only knows which way we faced when TeleOp started.
+            // 90 deg on the field = facing away from your drivers = field-centric 0, so subtract 90.
+            double heading;
+            if (robot.localization.isPoseKnown()) {
+                heading = Math.toRadians(robot.localization.getHeadingDegrees() - 90);
+            } else {
+                heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);   // no pose yet: same as before
+            }
             telemetry.addData("Heading (deg)", Math.toDegrees(heading));
             telemetry.addData("Heading (rad)", heading);
-            if (gamepad1.right_bumper) {
-                imu.resetYaw();
-            }
 
             // ===============================================
             // Drive : Loop
@@ -151,6 +167,7 @@ public class MecanumDrive extends LinearOpMode {
             } else if (rbHeld.seconds() >= 0.5 && !homeDone) {
                 imu.resetYaw();
                 robot.localization.setPoseToHome();
+                poseFrom = "HOME";
                 homeDone = true;
             }
             if (homeDone) telemetry.addLine("HOME: position reset. Let go of RB.");
@@ -248,6 +265,8 @@ public class MecanumDrive extends LinearOpMode {
                 robot.localization.getXInches(), robot.localization.getYInches());
             telemetry.addData("Distance from start (in)", "%.1f",
                 robot.localization.getDistanceFromStartInches());
+            telemetry.addData("Pose known", robot.localization.isPoseKnown());   // false = no auto hand-off yet: hold RB at HOME
+            telemetry.addData("Pose from", poseFrom);
 
             telemetry.update();
         }
