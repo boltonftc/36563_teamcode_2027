@@ -84,6 +84,7 @@ public class simplepark extends LinearOpMode {
                 .holdPointHeadingScaling(0.35);
 
         Follower follower = new Follower(constants, localizer, drivetrain);
+        MecanumDrivetrainSubsystem.attachDebug(follower);   // DEBUG (kyle-debug branch): report NaN / zero-power hangs
 
         // CAP:POSE seq=1 kind=init id=og2qq
         Pose pose1 = new Pose(-62.63, -64.24, Math.toRadians(90.0));

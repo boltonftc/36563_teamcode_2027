@@ -73,6 +73,7 @@ public class assist_uno extends LinearOpMode {
                 .holdPointHeadingScaling(0.35);
 
         Follower follower = new Follower(constants, localizer, drivetrain);
+        MecanumDrivetrainSubsystem.attachDebug(follower);   // DEBUG (kyle-debug branch): report NaN / zero-power hangs
 
         // CAP:POSE seq=1 kind=init id=6lrz3
         Pose pose1 = new Pose(-64.21, -11.58, Math.toRadians(-0.0));

@@ -16,6 +16,34 @@ public class MecanumDrivetrainSubsystem extends Drivetrain {
     private final DcMotor leftFront, rightFront, leftBack, rightBack;
     private volatile double xVel = 0, yVel = 0;
 
+    // ===================== DEBUG (kyle-debug branch only) =====================
+    // Catches the "Busy : true but zero drive power" hang: reports, ONCE each, the first NaN that
+    // reaches the drivetrain and the first long run of all-zero wheel powers while Pedro is busy,
+    // with Pedro's own debug dump. Output goes to the sim console (System.out).
+    public static Follower debugFollower;   // the auto sets this right after it builds its Follower
+    private static boolean nanReported = false, zeroReported = false;
+    private static int zeroLoops = 0;
+    /** Call once per OpMode, right after building the Follower (also re-arms the one-time reports). */
+    public static void attachDebug(Follower f) { debugFollower = f; nanReported = false; zeroReported = false; zeroLoops = 0; }
+    private static boolean bad(double d) { return Double.isNaN(d) || Double.isInfinite(d); }
+    private static boolean bad(Vector v) { return v != null && (bad(v.getXComponent()) || bad(v.getYComponent())); }
+    private static String v(Vector v) { return v == null ? "null" : "(" + v.getXComponent() + ", " + v.getYComponent() + ")"; }
+    private String dump(Vector corrective, Vector heading, Vector pathing, double robotHeading) {
+        StringBuilder s = new StringBuilder();
+        s.append(" | corrective=").append(v(corrective)).append(" heading=").append(v(heading)).append(" drive=").append(v(pathing))
+         .append(" robotHeading=").append(robotHeading).append(" maxPower=").append(getMaxPowerScaling());
+        if (debugFollower != null) {
+            try {
+                s.append(" | busy=").append(debugFollower.isBusy()).append(" path#=").append(debugFollower.getCurrentPathNumber())
+                 .append(" t=").append(debugFollower.getCurrentTValue()).append(" pose=").append(debugFollower.getPose())
+                 .append(" vel=").append(v(debugFollower.getVelocity()));
+                for (String part : debugFollower.debug()) s.append("\n   ").append(String.valueOf(part).replace('\n', ' '));
+            } catch (Throwable t) { s.append(" | (debug dump failed: ").append(t).append(")"); }
+        }
+        return s.toString();
+    }
+    // =========================================================================
+
     public MecanumDrivetrainSubsystem(HardwareMap hardwareMap) {
         leftFront  = hardwareMap.get(DcMotor.class, "front_left_motor");
         rightFront = hardwareMap.get(DcMotor.class, "front_right_motor");
@@ -31,6 +59,22 @@ public class MecanumDrivetrainSubsystem extends Drivetrain {
     // into robot-frame forward/strafe/turn using the current heading, then mix into wheel powers.
     @Override
     public double[] calculateDrive(Vector corrective, Vector heading, Vector pathing, double robotHeading) {
+        if (!nanReported && (bad(corrective) || bad(heading) || bad(pathing) || bad(robotHeading))) {
+            nanReported = true;
+            System.out.println("DEBUG_NAN first NaN/Infinity into the drivetrain (it becomes 0 power)" + dump(corrective, heading, pathing, robotHeading));
+        }
+        double[] out = calculateDriveInner(corrective, heading, pathing, robotHeading);
+        boolean allZero = true;
+        for (double p : out) if (!Double.isNaN(p) && Math.abs(p) >= 1e-9) allZero = false;   // NaN counts as zero: safe() turns it into 0
+        zeroLoops = (allZero && debugFollower != null && debugFollower.isBusy()) ? zeroLoops + 1 : 0;
+        if (zeroLoops == 50 && !zeroReported) {
+            zeroReported = true;
+            System.out.println("DEBUG_ZERO 50 loops of zero (or NaN) wheel power while Pedro is busy" + dump(corrective, heading, pathing, robotHeading));
+        }
+        return out;
+    }
+
+    private double[] calculateDriveInner(Vector corrective, Vector heading, Vector pathing, double robotHeading) {
         double fieldX = 0, fieldY = 0, turn = 0;
         if (corrective != null) { fieldX += corrective.getXComponent(); fieldY += corrective.getYComponent(); }
         if (pathing != null)    { fieldX += pathing.getXComponent();    fieldY += pathing.getYComponent(); }

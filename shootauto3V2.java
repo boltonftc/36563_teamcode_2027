@@ -90,6 +90,7 @@ public class shootauto3V2 extends LinearOpMode {
                 .holdPointHeadingScaling(0.35);
 
         Follower follower = new Follower(constants, localizer, drivetrain);
+        MecanumDrivetrainSubsystem.attachDebug(follower);   // DEBUG (kyle-debug branch): report NaN / zero-power hangs
 
         // CAP:POSE seq=1 kind=init id=s1
         Pose pose1 = new Pose(64.28, -12.57, Math.toRadians(-178.3));

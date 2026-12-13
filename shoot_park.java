@@ -46,6 +46,7 @@ public class shoot_park extends LinearOpMode {
                 .holdPointHeadingScaling(0.35);
 
         Follower follower = new Follower(constants, localizer, drivetrain);
+        MecanumDrivetrainSubsystem.attachDebug(follower);   // DEBUG (kyle-debug branch): report NaN / zero-power hangs
 
         // CAP:POSE seq=3 kind=pose
         Pose pose1 = new Pose(28.71, -43.73, Math.toRadians(-177.6));

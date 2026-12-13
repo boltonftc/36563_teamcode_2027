@@ -41,6 +41,7 @@ public class parellelgurtautoV2 extends LinearOpMode {
                 .holdPointHeadingScaling(0.35);
 
         Follower follower = new Follower(constants, localizer, drivetrain);
+        MecanumDrivetrainSubsystem.attachDebug(follower);   // DEBUG (kyle-debug branch): report NaN / zero-power hangs
 
         // CAP:POSE seq=1 kind=init
         Pose pose1 = new Pose(64.67, 8.34, Math.toRadians(180.0));
