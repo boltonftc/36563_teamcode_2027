@@ -137,9 +137,14 @@ public class MecanumDrive extends LinearOpMode {
             // Add your indexer button code below
             // ===============================================
             // Hold X to feed pieces out. No edge detection needed -- feeding is simply ON while held.
-            if (gamepad1.x) robot.indexer.feed();
-            else robot.indexer.stop();
-
+                        // Hold X: the Indexer AND the feeder push pollen together. Let go: both stop.
+            if (gamepad1.x) {
+                robot.indexer.feed();
+                robot.feeder.feed();
+            } else {
+                robot.indexer.stop();
+                robot.feeder.stop();
+            }
             // pollen extractor
                         // Extractor arm: D-pad down lowers it, D-pad up raises it. The driver decides when.
             if (gamepad1.dpad_down) robot.extractor.deploy();

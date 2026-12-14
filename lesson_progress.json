@@ -1,7 +1,8 @@
 {
   "lessons": {
     "16_auto_actions": true,
-    "19_extractor": true
+    "19_extractor": true,
+    "21_feeder_motor": true
   },
   "quiz": {
     "16_auto_actions": {
@@ -12,6 +13,11 @@
     "19_extractor": {
       "attempts": 1,
       "best": 10,
+      "passed": true
+    },
+    "21_feeder_motor": {
+      "attempts": 1,
+      "best": 15,
       "passed": true
     }
   }
