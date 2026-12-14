@@ -105,9 +105,9 @@ public class ShootAutoMidPush extends LinearOpMode {
         // CAP:POSE seq=22 kind=pose id=ml4fh
         Pose pose15 = new Pose(7.46, -46.51, Math.toRadians(60.3));
         // CAP:POSE seq=23 kind=pose id=s5lgg
-        Pose pose16 = new Pose(10.40, -60.45, Math.toRadians(64.4));
+        Pose pose16 = new Pose(10.88, -60.85, Math.toRadians(86.0));
         // CAP:POSE seq=24 kind=pose id=222w6
-        Pose pose17 = new Pose(-21.69, -60.53, Math.toRadians(68.5));
+        Pose pose17 = new Pose(-22.49, -61.64, Math.toRadians(88.2));
 
         PathChain chain1 = follower.pathBuilder()
                 .addPath(new BezierLine(pose1, pose2))
@@ -211,6 +211,7 @@ public class ShootAutoMidPush extends LinearOpMode {
         robot.feeder.stop();                                     // indexer OFF
         robot.update(); 
         // STUDENT-CODE-END
+
         follower.followPath(chain1, SPEED, true);
         while (opModeIsActive() && follower.isBusy()) {
             follower.update();
@@ -341,6 +342,7 @@ public class ShootAutoMidPush extends LinearOpMode {
             sleep(20);
         }
         // STUDENT-CODE-END
+
         follower.followPath(chain7, 0.6, true);
         while (opModeIsActive() && follower.isBusy()) {
             follower.update();
@@ -374,7 +376,7 @@ public class ShootAutoMidPush extends LinearOpMode {
             robot.update();
             saveForTeleOp(follower);
             telemetry.addData("Phase", "Chain 8");
-            telemetryPose(follower, -21.69, -60.53, 68.5);
+            telemetryPose(follower, -22.49, -61.64, 88.2);
         }
 
         drivetrain.breakFollowing();
