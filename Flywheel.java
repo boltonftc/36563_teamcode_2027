@@ -44,7 +44,7 @@ public class Flywheel implements Subsystem {
     // ===============================================
     private static final double TARGET_RPM = 2650.0;   // the STARTING target speed the controller holds
     private static final double kV = 0.000170;         // feedforward: power per RPM (about 1 / 6000 free speed)
-    private static final double kP = 0.00020;          // correction: how hard to fix an RPM error
+    private static final double kP = 0.00060;          // correction: how hard to fix an RPM error
     private static final double TRIM_STEP  = 8.0;      // RPM the right stick trims the target per loop
     private static final double TARGET_MIN = 2500.0;   // limits the driver can trim the target between
     private static final double TARGET_MAX = 5500.0;
