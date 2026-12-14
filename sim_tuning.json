@@ -1,0 +1,8 @@
+{
+  "launchSpeedScale": 1.3,
+  "feedRateScale": 5.05,
+  "rpmLossPerShot": 0.06,
+  "launchAngleDeg": 66,
+  "extractorDownPos": 0.35,
+  "driveSpeedScale": 0.8
+}
