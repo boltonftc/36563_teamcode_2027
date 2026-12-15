@@ -1,6 +1,15 @@
 package org.firstinspires.ftc.teamcode;
 
 // CAP:FILE version=3
+// CAP:PLAY-BEGIN  -- written by the Capture tab's "Export Play" button. Change it there, not by hand.
+// title: Ambush Keis
+// start: Lined up with down tipped cell
+// does: 1. Wait for 10 seconds then shoot at the hive cell which starts tipped down.
+// does: 2. Park
+// points.leave: 1
+// points.pollen: 4
+// points.park: 1
+// CAP:PLAY-END
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
 import com.pedropathing.control.PIDFCoefficients;

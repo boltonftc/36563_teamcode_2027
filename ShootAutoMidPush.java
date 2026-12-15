@@ -1,6 +1,20 @@
 package org.firstinspires.ftc.teamcode;
 
 // CAP:FILE version=3
+// CAP:PLAY-BEGIN  -- written by the Capture tab's "Export Play" button. Change it there, not by hand.
+// title: Algo's Dual Tip on Mars
+// start: Lined up with the up-tipped hive cell against the wall
+// does: 1. shoot
+// does: 2. collect from garden
+// does: 3. drive under hive to opposite cell and shoot
+// does: 4. collect from flower
+// does: 5. shoot
+// does: 6. go back towards center wall and then push alliance bot into park
+// points.leave: 1
+// points.tips: 2
+// points.pollen: 0
+// points.park: 1
+// CAP:PLAY-END
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.FollowerConstants;
 import com.pedropathing.control.PIDFCoefficients;
