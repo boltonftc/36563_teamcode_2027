@@ -52,11 +52,11 @@ public class Robot {
     public final Flywheel flywheel;
 
     // ===============================================
-    // Feeder:
+    // Hood : Field
     // Do not remove this comment
     // A later lesson builds the Hood subsystem here
     // ===============================================
-    public final Feeder feeder;
+
     // ===============================================
     // Localization : Field
     // Do not remove this comment
@@ -96,14 +96,7 @@ public class Robot {
         // ===============================================
         indexer = new Indexer(hardwareMap);
         subsystems.add(indexer);
-        //================================================
-        // feeder
-            // with the other subsystem fields:
-        //public final Feeder feeder;
 
-        // in the constructor, with the other subsystems:
-        feeder = new Feeder(hardwareMap);
-        subsystems.add(feeder);
         // ===============================================
         // Flywheel : Setup
         // Do not remove this comment
