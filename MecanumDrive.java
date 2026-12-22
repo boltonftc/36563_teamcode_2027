@@ -267,8 +267,10 @@ public class MecanumDrive extends LinearOpMode {
                 robot.localization.getDistanceFromStartInches());
             telemetry.addData("Pose known", robot.localization.isPoseKnown());   // false = no auto hand-off yet: hold RB at HOME
             telemetry.addData("Pose from", poseFrom);
+            robot.power.addTelemetry(telemetry);
 
             telemetry.update();
         }
+        robot.power.close();
     }
 }

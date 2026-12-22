@@ -71,6 +71,9 @@ public class Robot {
     // ===============================================
     public final Localization localization;
 
+    // Battery current + voltage logger (Floodgate + hub currents). Telemetry + CSV on the robot; off in the sim.
+    public final PowerLogger power;
+
     // The scheduler's to-do list: every subsystem that needs update() called each loop.
     private final List<Subsystem> subsystems = new ArrayList<>();
 
@@ -133,6 +136,8 @@ public class Robot {
         // ===============================================
         localization = new Localization(hardwareMap);
         subsystems.add(localization);
+
+        power = new PowerLogger(hardwareMap);
     }
 
     /*
@@ -144,5 +149,6 @@ public class Robot {
         for (Subsystem subsystem : subsystems) {
             subsystem.update();
         }
+        power.update();
     }
 }
