@@ -61,6 +61,7 @@ public class MecanumDrive extends LinearOpMode {
         // Build the whole robot. Every subsystem's constructor runs here (finding its motors and
         // servos), so it must happen during INIT, before the match starts.
         Robot robot = new Robot(hardwareMap);
+        robot.power.attach(this);   // power log: OpMode name, gamepad 1, START time
 
         // ===============================================
         // IMU : Setup

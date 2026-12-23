@@ -142,12 +142,22 @@ public class Flywheel implements Subsystem {
         // Add the line that drives the motor from the state below
         // ===============================================
         if (spinning) {
-            double error = targetRpm - getRpm();                // how far off the target speed we are
+            double rpm = getRpm();
+            lastRpm = rpm;                                      // remembered for the power log (no extra hub read)
+            double error = targetRpm - rpm;                     // how far off the target speed we are
             power = (error > 50) ? 1 : kV * targetRpm + kP * error;                // feedforward (kV*target) + correction (kP*error)
             power = Math.max(0.0, Math.min(1.0, power));         // keep it a legal motor power
             shooter.setPower(power);
         } else {
+            lastRpm = Double.NaN;                               // not measured while off
             shooter.setPower(0.0);
         }
+    }
+
+    private double lastRpm = Double.NaN;
+
+    /** The RPM measured by the last update() while spinning (NaN when off). For logging -- no hub read. */
+    public double getLastRpm() {
+        return lastRpm;
     }
 }

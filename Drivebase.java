@@ -82,6 +82,7 @@ public class Drivebase implements Subsystem {
         frontRight.setPower(fr / max * DRIVE_SPEED_SCALE);
         backLeft.setPower(bl / max * DRIVE_SPEED_SCALE);
         backRight.setPower(br / max * DRIVE_SPEED_SCALE);
+        PowerLogger.setDrive(fl / max * DRIVE_SPEED_SCALE, fr / max * DRIVE_SPEED_SCALE, bl / max * DRIVE_SPEED_SCALE, br / max * DRIVE_SPEED_SCALE);
     }
 
     /** Stop all four drive motors. */
@@ -90,6 +91,7 @@ public class Drivebase implements Subsystem {
         frontRight.setPower(0.0);
         backLeft.setPower(0.0);
         backRight.setPower(0.0);
+        PowerLogger.setDrive(0, 0, 0, 0);
     }
 
     /*

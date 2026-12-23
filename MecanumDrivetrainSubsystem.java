@@ -71,6 +71,7 @@ public class MecanumDrivetrainSubsystem extends Drivetrain {
         rightFront.setPower(safe(drivePowers[1]));
         leftBack.setPower(safe(drivePowers[2]));
         rightBack.setPower(safe(drivePowers[3]));
+        PowerLogger.setDrive(safe(drivePowers[0]), safe(drivePowers[1]), safe(drivePowers[2]), safe(drivePowers[3]));
     }
 
     private double safe(double p) { return Double.isNaN(p) || Double.isInfinite(p) ? 0.0 : p; }

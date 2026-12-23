@@ -149,6 +149,6 @@ public class Robot {
         for (Subsystem subsystem : subsystems) {
             subsystem.update();
         }
-        power.update();
+        power.update(this);
     }
 }

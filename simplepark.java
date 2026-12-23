@@ -68,6 +68,7 @@ public class simplepark extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         Robot robot = new Robot(hardwareMap);
+        robot.power.attach(this);   // power log: OpMode name, gamepad 1, START time
 
         PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap);
         MecanumDrivetrainSubsystem drivetrain = new MecanumDrivetrainSubsystem(hardwareMap);
