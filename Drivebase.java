@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -92,6 +93,21 @@ public class Drivebase implements Subsystem {
         backLeft.setPower(0.0);
         backRight.setPower(0.0);
         PowerLogger.setDrive(0, 0, 0, 0);
+    }
+
+    /**
+     * Each wheel motor's encoder speed in ticks/second (FL, FR, BL, BR), forward = positive.
+     * Free with bulk caching: one hub read per loop covers every encoder. NaN if a motor can't report speed.
+     */
+    public void getWheelTicksPerSecond(double[] out) {
+        out[0] = velocity(frontLeft);
+        out[1] = velocity(frontRight);
+        out[2] = velocity(backLeft);
+        out[3] = velocity(backRight);
+    }
+
+    private static double velocity(DcMotor m) {
+        return m instanceof DcMotorEx ? ((DcMotorEx) m).getVelocity() : Double.NaN;
     }
 
     /*

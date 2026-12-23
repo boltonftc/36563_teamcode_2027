@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 
 /*
  * ============================================================================
@@ -107,6 +108,11 @@ public class Localization implements Subsystem {
     public double getYInches() {
         return latestPose.getY(DistanceUnit.INCH);
     }
+
+    // Speeds the Pinpoint measured on its last update() (same field axes as x/y). NaN without a Pinpoint.
+    public double getVelXInchesPerSec() { return pinpoint == null ? Double.NaN : pinpoint.getVelX(DistanceUnit.INCH); }
+    public double getVelYInchesPerSec() { return pinpoint == null ? Double.NaN : pinpoint.getVelY(DistanceUnit.INCH); }
+    public double getTurnRateDegPerSec() { return pinpoint == null ? Double.NaN : pinpoint.getHeadingVelocity(UnnormalizedAngleUnit.DEGREES); }
         // HOME: a spot the drivers can find by feel. Back of the robot against the red drivers' wall,
     // facing away from it, left side on the loading zone's right-hand tape line.
     // These numbers come from the simulator -- MEASURE your field and your robot!

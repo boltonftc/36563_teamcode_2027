@@ -23,11 +23,12 @@ import java.util.Locale;
 
 /*
  * ============================================================================
- *  PowerLogger v2  --  battery current/voltage + driver inputs + robot state (CSV)
+ *  PowerLogger v3  --  battery current/voltage + driver inputs + robot state (CSV)
  * ============================================================================
  *
  *  Every loop: the goBILDA Floodgate current-sense analog input, gamepad 1, the commanded drive /
- *  intake / feeder / flywheel values, flywheel RPM, and the robot's pose. A few times a second:
+ *  intake / feeder / flywheel values, flywheel RPM, the robot's pose and Pinpoint speed, and each drive
+ *  wheel's encoder speed (wheel vs. ground speed shows wheel slip). A few times a second:
  *  each REV hub's own input current and the battery voltage. Shown on telemetry and written to
  *  /sdcard/FIRST/power_logs/power_<date>_<time>.csv on the Control Hub.
  *
@@ -35,7 +36,8 @@ import java.util.Locale;
  *         robot.power.attach(this);          // OpMode name, gamepad 1, and the START time
  *  Autos can label legs with PowerLogger.mark("Chain 3").
  *
- *  Only values the code already has are logged (no extra hub reads), so the added cost is
+ *  Robot turns on bulk caching, so the wheel encoders and the Floodgate come from one bulk read per hub.
+ *  Everything else is a value the code already has (no extra hub reads), so the added cost is
  *  formatting ~200 bytes per row. Hub currents and battery voltage are separate hub round trips,
  *  so only ONE of them is read per slow tick (~15 reads/s total). The file is buffered and flushed
  *  every 0.5 s, so a brownout loses at most ~0.5 s. In the simulator there are no REV hubs, so
@@ -57,7 +59,12 @@ public class PowerLogger {
     public static long MAX_FILE_BYTES = 20L * 1024 * 1024;     // stop writing a file past 20 MB
     public static int KEEP_FILES = 30;                          // delete older logs beyond this many
     public static final String LOG_DIR = "/sdcard/FIRST/power_logs";
-    public static final String VERSION = "PowerLogger v2";
+    public static final String VERSION = "PowerLogger v3";
+    // Drive wheel encoder -> wheel surface speed. goBILDA 5203 312 RPM = 537.7 ticks per motor turn.
+    // WHEEL_TURNS_PER_MOTOR_TURN: 1.0 direct drive; 1.5 for a 24T motor pulley driving a 16T wheel pulley.
+    public static double DRIVE_TICKS_PER_MOTOR_REV = 537.7;
+    public static double WHEEL_TURNS_PER_MOTOR_TURN = 1.0;
+    public static double WHEEL_DIAMETER_IN = 104.0 / 25.4;
 
     // ---- values other code hands us (cheap static hand-offs, no hub reads) ----
     private static final double[] driveCmd = new double[4];    // FL FR BL BR as last commanded
@@ -79,6 +86,7 @@ public class PowerLogger {
     private final AnalogInput floodgate;
     private final VoltageSensor battery;
     private final double[] hubAmps;
+    private final double[] wheelTps = new double[4];
     private double floodgateV = Double.NaN, floodgateA = Double.NaN, batteryV = Double.NaN;
 
     private LinearOpMode opMode;
@@ -95,7 +103,7 @@ public class PowerLogger {
     public PowerLogger(HardwareMap hardwareMap) {
         if (last != null) last.close();
         last = this;
-        phase = "";
+        phase = "init";   // becomes "run" at START unless the OpMode marks its own phases
         Arrays.fill(driveCmd, 0.0);
 
         hubs = new ArrayList<>();
@@ -137,13 +145,15 @@ public class PowerLogger {
             write("# " + VERSION + " opmode=" + opModeName
                     + " start=" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(now)
                     + " epoch_ms=" + now.getTime()
-                    + " floodgate=" + (floodgate != null) + " amps_per_v=" + FLOODGATE_AMPS_PER_V + " offset_v=" + FLOODGATE_OFFSET_V + "\n");
+                    + " floodgate=" + (floodgate != null) + " amps_per_v=" + FLOODGATE_AMPS_PER_V + " offset_v=" + FLOODGATE_OFFSET_V
+                    + " ticks_per_motor_rev=" + DRIVE_TICKS_PER_MOTOR_REV + " wheel_per_motor=" + WHEEL_TURNS_PER_MOTOR_TURN
+                    + " wheel_dia_in=" + num(new StringBuilder(), WHEEL_DIAMETER_IN, 3) + "\n");
             StringBuilder h = new StringBuilder("t_s,op_t,dt_ms,floodgate_v,floodgate_a");
             for (int i = 0; i < hubs.size(); i++) h.append(',').append(hubColumn(i)).append("_a");
             h.append(",hub_sum_a,battery_v,slow_read")
              .append(",g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g1_btn")
              .append(",cmd_fl,cmd_fr,cmd_bl,cmd_br,intake,feeder,fly_on,fly_target,fly_cmd,fly_rpm")
-             .append(",x,y,heading,phase\n");
+             .append(",x,y,heading,vx,vy,omega,whl_fl,whl_fr,whl_bl,whl_br,phase\n");
             write(h.toString());
             status = "logging " + fileName;
         } catch (Exception e) {
@@ -165,7 +175,10 @@ public class PowerLogger {
             double dtMs = (now - lastNs) / 1e6;
             lastNs = now;
             long nowMs = now / 1_000_000L;
-            if (opStartNs == 0 && opMode != null && opMode.isStarted()) opStartNs = now;
+            if (opStartNs == 0 && opMode != null && opMode.isStarted()) {
+                opStartNs = now;
+                if (phase.equals("init")) phase = "run";
+            }
 
             if (floodgate != null) {
                 floodgateV = floodgate.getVoltage();
@@ -218,8 +231,14 @@ public class PowerLogger {
                 num(r.append(','), robot.localization.getXInches(), 1);
                 num(r.append(','), robot.localization.getYInches(), 1);
                 num(r.append(','), robot.localization.getHeadingDegrees(), 1);
+                num(r.append(','), robot.localization.getVelXInchesPerSec(), 1);
+                num(r.append(','), robot.localization.getVelYInchesPerSec(), 1);
+                num(r.append(','), robot.localization.getTurnRateDegPerSec(), 0);
+                robot.drive.getWheelTicksPerSecond(wheelTps);
+                double inPerTick = Math.PI * WHEEL_DIAMETER_IN * WHEEL_TURNS_PER_MOTOR_TURN / DRIVE_TICKS_PER_MOTOR_REV;
+                for (double v : wheelTps) num(r.append(','), v * inPerTick, 1);
             } else {
-                r.append(",,,,,,,,,");
+                r.append(",,,,,,,,,,,,,,,,");
             }
             r.append(',').append(phase).append('\n');
 
