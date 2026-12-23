@@ -40,11 +40,11 @@ import java.util.Locale;
  *  Everything else is a value the code already has (no extra hub reads), so the added cost is
  *  formatting ~200 bytes per row. Hub currents and battery voltage are separate hub round trips,
  *  so only ONE of them is read per slow tick (~15 reads/s total). The file is buffered and flushed
- *  every 0.5 s, so a brownout loses at most ~0.5 s. In the simulator there are no REV hubs, so
- *  this switches itself off.
+ *  every 0.5 s, so a brownout loses at most ~0.5 s. The simulator models the hubs, battery and
+ *  Floodgate too, so this logs there as well (to SIM_LOG_DIR, since a sim has no /sdcard).
  *
  *  Pull the files:  adb connect 192.168.43.1:5555   then   adb pull /sdcard/FIRST/power_logs
- *  (or GET LOGS in the simulator).
+ *  (or GET LOGS in the simulator: Robot (USB) for the real robot, Simulator for sim runs).
  * ============================================================================
  */
 public class PowerLogger {
@@ -59,6 +59,7 @@ public class PowerLogger {
     public static long MAX_FILE_BYTES = 20L * 1024 * 1024;     // stop writing a file past 20 MB
     public static int KEEP_FILES = 30;                          // delete older logs beyond this many
     public static final String LOG_DIR = "/sdcard/FIRST/power_logs";
+    public static final String SIM_LOG_DIR = "/files/power_logs";   // the simulator's disk (no /sdcard there)
     public static final String VERSION = "PowerLogger v3";
     // Drive wheel encoder -> wheel surface speed. goBILDA 5203 312 RPM = 537.7 ticks per motor turn.
     // WHEEL_TURNS_PER_MOTOR_TURN: 1.0 direct drive; 1.5 for a 24T motor pulley driving a 16T wheel pulley.
@@ -78,6 +79,16 @@ public class PowerLogger {
     /** Label what the robot is doing (e.g. "Chain 3", "shoot"); written to the phase column. */
     public static void mark(String label) {
         phase = label == null ? "" : label.replace(',', ';');
+    }
+
+    // Low-battery guard state from Drivebase (blank columns until a guard reports in).
+    private static double driveScale = Double.NaN;
+    private static boolean driveLimited = false;
+
+    /** Drivebase's low-battery guard reports the drive power multiplier (1.0 or less) and whether it is limiting. */
+    public static void setDriveScale(double scale, boolean limited) {
+        driveScale = scale;
+        driveLimited = limited;
     }
 
     private static PowerLogger last;                            // previous run's logger, closed on the next run
@@ -104,6 +115,8 @@ public class PowerLogger {
         if (last != null) last.close();
         last = this;
         phase = "init";   // becomes "run" at START unless the OpMode marks its own phases
+        driveScale = Double.NaN;
+        driveLimited = false;
         Arrays.fill(driveCmd, 0.0);
 
         hubs = new ArrayList<>();
@@ -122,7 +135,7 @@ public class PowerLogger {
 
         opModeName = callerOpModeName();
         startNs = lastNs = System.nanoTime();
-        if (hubs.isEmpty()) status = "off (no REV hubs - simulator)";
+        if (hubs.isEmpty()) status = "off (no REV hubs found)";
         else if (!ENABLED)  status = "off (PowerLogger.ENABLED = false)";
         else                status = "starting";
     }
@@ -138,6 +151,7 @@ public class PowerLogger {
         try {
             File dir = new File(LOG_DIR);
             dir.mkdirs();
+            if (!dir.isDirectory()) { dir = new File(SIM_LOG_DIR); dir.mkdirs(); }   // simulator
             pruneOldFiles(dir);
             Date now = new Date();
             fileName = "power_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(now) + ".csv";
@@ -153,7 +167,7 @@ public class PowerLogger {
             h.append(",hub_sum_a,battery_v,slow_read")
              .append(",g1_lx,g1_ly,g1_rx,g1_ry,g1_lt,g1_rt,g1_btn")
              .append(",cmd_fl,cmd_fr,cmd_bl,cmd_br,intake,feeder,fly_on,fly_target,fly_cmd,fly_rpm")
-             .append(",x,y,heading,vx,vy,omega,whl_fl,whl_fr,whl_bl,whl_br,phase\n");
+             .append(",x,y,heading,vx,vy,omega,whl_fl,whl_fr,whl_bl,whl_br,drive_scale,drive_limited,phase\n");
             write(h.toString());
             status = "logging " + fileName;
         } catch (Exception e) {
@@ -240,6 +254,9 @@ public class PowerLogger {
             } else {
                 r.append(",,,,,,,,,,,,,,,,");
             }
+            num(r.append(','), driveScale, 2);
+            r.append(',');
+            if (!Double.isNaN(driveScale)) r.append(driveLimited ? 1 : 0);
             r.append(',').append(phase).append('\n');
 
             write(r);

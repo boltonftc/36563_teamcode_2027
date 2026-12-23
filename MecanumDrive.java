@@ -110,6 +110,10 @@ public class MecanumDrive extends LinearOpMode {
         // Repeats about 50 times a second until the match ends. Everything a driver does happens
         // in here, over and over.
         while (opModeIsActive()) {
+            // Low-battery guard FIRST, so it sits at the top of the Driver Station screen where the drive coach can't miss it.
+            String guard = robot.drive.batteryGuardMessage();
+            if (guard != null) telemetry.addLine(guard);
+
             // Turret: hold D-pad left/right to swing it (manual override until auto-aim)
             if (gamepad1.dpad_left)  robot.turret.nudgeLeft();
             if (gamepad1.dpad_right) robot.turret.nudgeRight();

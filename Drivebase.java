@@ -4,6 +4,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 /*
  * ============================================================================
@@ -24,11 +26,34 @@ public class Drivebase implements Subsystem {
     // Overall speed limit. 1.0 = full speed; lower it (e.g. 0.6) for easier control.
     private static final double DRIVE_SPEED_SCALE = 1.0;
 
+    // ---- Brownout protection ----
+    // SLEW LIMIT: a wheel's power may change by at most this much per second. 7.5 means 0 -> full takes
+    // 0.13 s and full forward -> full reverse takes 0.27 s. The robot can't speed up or reverse faster
+    // than its wheels grip anyway, so the driver barely feels it, but the 20-30 A spikes from slamming
+    // the stick (or the turn triggers) straight from forward to reverse go away.
+    public static double MAX_POWER_CHANGE_PER_SEC = 7.5;
+    // LOW-BATTERY GUARD: if the battery stays below LOW_VOLTS for LOW_SECONDS, drive at LIMITED_SCALE
+    // power until it has been back above OK_VOLTS for OK_SECONDS. The gap between 9 V and 10 V keeps it
+    // from flickering on and off. Below about 7 V the REV hubs reset (a brownout).
+    public static double LOW_VOLTS = 9.0;
+    public static double LOW_SECONDS = 0.25;
+    public static double OK_VOLTS = 10.0;
+    public static double OK_SECONDS = 1.0;
+    public static double LIMITED_SCALE = 0.70;
+
     // The four drive motors. Names MUST match the Driver Hub configuration.
     private final DcMotor frontLeft;
     private final DcMotor frontRight;
     private final DcMotor backLeft;
     private final DcMotor backRight;
+
+    private final VoltageSensor battery;                 // null if this robot reports no battery voltage
+    private final ElapsedTime clock = new ElapsedTime();
+    private final double[] lastPower = new double[4];   // FL FR BL BR, what each wheel got last loop
+    private double lastLoopTime = 0, lastVoltsTime = -1, volts = Double.NaN, lowestVolts = Double.NaN;
+    private double lowSince = -1, okSince = -1;
+    private boolean limited = false;
+    private int limitCount = 0;
 
     public Drivebase(HardwareMap hardwareMap) {
         // ===============================================
@@ -45,6 +70,10 @@ public class Drivebase implements Subsystem {
         // The left side is mounted as a mirror image of the right, so reverse it.
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
         backLeft.setDirection(DcMotor.Direction.REVERSE);
+
+        // Every REV hub measures the battery; any one of them will do.
+        java.util.List<VoltageSensor> sensors = hardwareMap.getAll(VoltageSensor.class);
+        battery = sensors.isEmpty() ? null : sensors.get(0);
     }
 
     /*
@@ -79,11 +108,74 @@ public class Drivebase implements Subsystem {
         double br = forward + right - turn;
         double max = Math.max(1.0, Math.max(Math.max(Math.abs(fl), Math.abs(fr)),
                                             Math.max(Math.abs(bl), Math.abs(br))));
-        frontLeft.setPower(fl / max * DRIVE_SPEED_SCALE);
-        frontRight.setPower(fr / max * DRIVE_SPEED_SCALE);
-        backLeft.setPower(bl / max * DRIVE_SPEED_SCALE);
-        backRight.setPower(br / max * DRIVE_SPEED_SCALE);
-        PowerLogger.setDrive(fl / max * DRIVE_SPEED_SCALE, fr / max * DRIVE_SPEED_SCALE, bl / max * DRIVE_SPEED_SCALE, br / max * DRIVE_SPEED_SCALE);
+        double scale = DRIVE_SPEED_SCALE * batteryGuardScale() / max;
+        setWheelPowers(fl * scale, fr * scale, bl * scale, br * scale);
+    }
+
+    // Slew limit: move each wheel's power toward its target by at most MAX_POWER_CHANGE_PER_SEC x (time since last loop).
+    private void setWheelPowers(double fl, double fr, double bl, double br) {
+        double now = clock.seconds();
+        double dt = Math.min(0.1, now - lastLoopTime);   // a long pause (INIT, a stall) is not a free jump
+        lastLoopTime = now;
+        double step = MAX_POWER_CHANGE_PER_SEC * dt;
+        double[] target = { fl, fr, bl, br };
+        for (int i = 0; i < 4; i++) {
+            double change = Math.max(-step, Math.min(step, target[i] - lastPower[i]));
+            lastPower[i] += change;
+        }
+        frontLeft.setPower(lastPower[0]);
+        frontRight.setPower(lastPower[1]);
+        backLeft.setPower(lastPower[2]);
+        backRight.setPower(lastPower[3]);
+        PowerLogger.setDrive(lastPower[0], lastPower[1], lastPower[2], lastPower[3]);
+    }
+
+    // Low-battery guard: read the battery 10 times a second (each read is a trip to the hub) and decide
+    // whether the drive should be limited. Returns the power multiplier: 1.0 normally, LIMITED_SCALE when low.
+    private double batteryGuardScale() {
+        double now = clock.seconds();
+        if (battery != null && now - lastVoltsTime >= 0.1) {
+            lastVoltsTime = now;
+            volts = battery.getVoltage();
+            if (Double.isNaN(lowestVolts) || volts < lowestVolts) lowestVolts = volts;
+            if (!limited) {
+                if (volts < LOW_VOLTS) {
+                    if (lowSince < 0) lowSince = now;
+                    if (now - lowSince >= LOW_SECONDS) { limited = true; limitCount++; okSince = -1; }
+                } else {
+                    lowSince = -1;
+                }
+            } else {
+                if (volts > OK_VOLTS) {
+                    if (okSince < 0) okSince = now;
+                    if (now - okSince >= OK_SECONDS) { limited = false; lowSince = -1; }
+                } else {
+                    okSince = -1;
+                }
+            }
+        }
+        double scale = limited ? LIMITED_SCALE : 1.0;
+        PowerLogger.setDriveScale(scale, limited);
+        return scale;
+    }
+
+    /** True while the low-battery guard is limiting the drive. */
+    public boolean isDriveLimited() { return limited; }
+    /** How many times the guard has kicked in since this Drivebase was built (this match). */
+    public int getLimitCount() { return limitCount; }
+    /** Latest battery reading (V), and the lowest seen this match. NaN if there's no voltage sensor. */
+    public double getBatteryVolts() { return volts; }
+    public double getLowestBatteryVolts() { return lowestVolts; }
+
+    /** One line for the TOP of telemetry: loud while limited, a quiet count afterwards, nothing if it never happened. */
+    public String batteryGuardMessage() {
+        if (limited) {
+            return String.format("!! LOW BATTERY %.1fV - DRIVE LIMITED TO %d%% !!", volts, Math.round(LIMITED_SCALE * 100));
+        }
+        if (limitCount > 0) {
+            return String.format("Battery dips this match: %d (lowest %.1fV)", limitCount, lowestVolts);
+        }
+        return null;
     }
 
     /** Stop all four drive motors. */
@@ -92,6 +184,7 @@ public class Drivebase implements Subsystem {
         frontRight.setPower(0.0);
         backLeft.setPower(0.0);
         backRight.setPower(0.0);
+        java.util.Arrays.fill(lastPower, 0.0);
         PowerLogger.setDrive(0, 0, 0, 0);
     }
 
