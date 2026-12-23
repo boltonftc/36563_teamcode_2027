@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import java.util.ArrayList;
@@ -85,6 +86,13 @@ public class Robot {
      * that motor, servo, or sensor.
      */
     public Robot(HardwareMap hardwareMap) {
+        // BULK CACHING (AUTO): each hub sends ALL its motor encoders, digital and analog inputs in ONE
+        // reply, and the SDK reuses that reply until something is read twice. Without it, every
+        // getVelocity()/getCurrentPosition()/analog read is its own ~2-3 ms trip to the hub.
+        for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+        }
+
         drive = new Drivebase(hardwareMap);
         subsystems.add(drive);
 
