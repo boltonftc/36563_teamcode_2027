@@ -41,6 +41,21 @@ public class Drivebase implements Subsystem {
     public static double OK_SECONDS = 1.0;
     public static double LIMITED_SCALE = 0.70;
 
+    // ---- Heading hold ----
+    // A hard launch makes the wheels slip, and the robot twists a few degrees with no turn input. Field-centric
+    // then mixes in strafe, and a mecanum robot driving at an angle loses up to ~30% of its top speed. Heading
+    // hold remembers which way we faced when the driver let go of the triggers, and steers back to it.
+    // Triggers always win. Set false to drive exactly as before.
+    public static boolean HEADING_HOLD_ENABLED = true;
+    public static double HOLD_KP = 0.03;              // turn power per degree off target
+    public static double HOLD_KD = 0.003;             // turn power per degree/second of spin (the brake on the P)
+    public static double HOLD_MAX_TURN = 0.3;         // never steal more than this from driving
+    public static double HOLD_DEADBAND_DEG = 1.5;     // closer than this counts as on target: no correction
+    public static double HOLD_SETTLE_DEG_PER_SEC = 10; // save the new heading only once the spin has died down
+    // BRAKE: at zero power the motors resist turning instead of coasting, so the robot stops sooner and
+    // is harder to shove. Applied the first time TeleOp drives, so autos keep Pedro's own setting.
+    public static boolean BRAKE_ENABLED = true;
+
     // The four drive motors. Names MUST match the Driver Hub configuration.
     private final DcMotor frontLeft;
     private final DcMotor frontRight;
@@ -54,6 +69,9 @@ public class Drivebase implements Subsystem {
     private double lowSince = -1, okSince = -1;
     private boolean limited = false;
     private int limitCount = 0;
+    private boolean teleOpSetupDone = false;
+    private double holdTargetDeg = Double.NaN;          // NaN = not holding (turning, or still settling)
+    private double lastHeadingDeg = Double.NaN, lastHeadingTime = 0, turnRateDegPerSec = 0;
 
     public Drivebase(HardwareMap hardwareMap) {
         // ===============================================
@@ -84,11 +102,20 @@ public class Drivebase implements Subsystem {
      * Drivebase : Loop
      */
     public void driveFieldCentric(Gamepad gamepad, double headingRadians) {
+        if (!teleOpSetupDone) {
+            DcMotor.ZeroPowerBehavior zp = BRAKE_ENABLED ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT;
+            frontLeft.setZeroPowerBehavior(zp);
+            frontRight.setZeroPowerBehavior(zp);
+            backLeft.setZeroPowerBehavior(zp);
+            backRight.setZeroPowerBehavior(zp);
+            teleOpSetupDone = true;
+        }
         // Read the driver's intent. Pushing the left stick UP gives a NEGATIVE y, so flip it
         // so that "stick up" = "drive forward" = positive.
         double drive  = -gamepad.left_stick_y;   // forward / backward
         double strafe =  gamepad.left_stick_x;   // left / right (sideways)
-        double turn   =  gamepad.right_trigger - gamepad.left_trigger;   // spin
+        double turn   =  gamepad.right_trigger - gamepad.left_trigger;   // spin (+ = clockwise)
+        turn = headingHold(turn, headingRadians);
 
         double forward = drive;
         double right   = strafe;
@@ -110,6 +137,57 @@ public class Drivebase implements Subsystem {
                                             Math.max(Math.abs(bl), Math.abs(br))));
         double scale = DRIVE_SPEED_SCALE * batteryGuardScale() / max;
         setWheelPowers(fl * scale, fr * scale, bl * scale, br * scale);
+    }
+
+    /*
+     * Heading hold. Returns the turn power to use: the driver's own while a trigger is pressed,
+     * otherwise a correction back to the saved heading. Heading is counter-clockwise positive;
+     * the returned turn is clockwise positive (like the triggers), hence the minus sign at the end.
+     */
+    private double headingHold(double driverTurn, double headingRadians) {
+        double now = clock.seconds();
+        double headingDeg = Math.toDegrees(headingRadians);
+        double dt = now - lastHeadingTime;
+        if (Double.isNaN(lastHeadingDeg) || dt > 0.25) {
+            turnRateDegPerSec = 0;                       // first loop, or a long pause: start fresh
+            holdTargetDeg = Double.NaN;
+        } else if (dt > 0) {
+            double step = wrapDegrees(headingDeg - lastHeadingDeg);
+            if (Math.abs(step) > 30) {
+                holdTargetDeg = Double.NaN;              // heading was reset (HOME), not a real turn
+                turnRateDegPerSec = 0;
+            } else {
+                turnRateDegPerSec = step / dt;
+            }
+        }
+        lastHeadingDeg = headingDeg;
+        lastHeadingTime = now;
+
+        if (!HEADING_HOLD_ENABLED || Math.abs(driverTurn) > 0.05) {
+            holdTargetDeg = Double.NaN;                  // the driver is turning: hands off
+            return driverTurn;
+        }
+        if (Double.isNaN(holdTargetDeg)) {
+            if (Math.abs(turnRateDegPerSec) > HOLD_SETTLE_DEG_PER_SEC) return 0;   // still spinning down
+            holdTargetDeg = headingDeg;
+        }
+        double error = wrapDegrees(holdTargetDeg - headingDeg);
+        if (Math.abs(error) < HOLD_DEADBAND_DEG) return 0;
+        double ccw = HOLD_KP * error - HOLD_KD * turnRateDegPerSec;
+        ccw = Math.max(-HOLD_MAX_TURN, Math.min(HOLD_MAX_TURN, ccw));
+        return -ccw;
+    }
+
+    private static double wrapDegrees(double deg) { return Math.IEEEremainder(deg, 360.0); }
+
+    /** Forget the saved heading (call after a HOME reset); a new one is saved once the robot is still. */
+    public void releaseHeadingHold() { holdTargetDeg = Double.NaN; }
+
+    /** One telemetry line: what heading hold is doing. */
+    public String headingHoldStatus() {
+        if (!HEADING_HOLD_ENABLED) return "off";
+        if (Double.isNaN(holdTargetDeg)) return "turning / settling";
+        return String.format("holding %.0f deg (off by %.1f)", holdTargetDeg, wrapDegrees(holdTargetDeg - lastHeadingDeg));
     }
 
     // Slew limit: move each wheel's power toward its target by at most MAX_POWER_CHANGE_PER_SEC x (time since last loop).

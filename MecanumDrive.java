@@ -145,6 +145,7 @@ public class MecanumDrive extends LinearOpMode {
 
             // 2) DRIVE: hand the gamepad and the IMU heading to the drivebase.
             robot.drive.driveFieldCentric(gamepad1, heading);
+            telemetry.addData("Heading hold", robot.drive.headingHoldStatus());
 
             // 3) READ THE BUTTONS (with edge detection).
             // ===============================================
@@ -172,6 +173,7 @@ public class MecanumDrive extends LinearOpMode {
             } else if (rbHeld.seconds() >= 0.5 && !homeDone) {
                 imu.resetYaw();
                 robot.localization.setPoseToHome();
+                robot.drive.releaseHeadingHold();   // the heading just jumped; don't steer back to the old one
                 poseFrom = "HOME";
                 homeDone = true;
             }
