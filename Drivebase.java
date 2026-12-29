@@ -41,17 +41,19 @@ public class Drivebase implements Subsystem {
     public static double OK_SECONDS = 1.0;
     public static double LIMITED_SCALE = 0.70;
 
-    // ---- Heading hold ----
+    // ---- Heading hold (launches only) ----
     // A hard launch makes the wheels slip, and the robot twists a few degrees with no turn input. Field-centric
     // then mixes in strafe, and a mecanum robot driving at an angle loses up to ~30% of its top speed. Heading
-    // hold remembers which way we faced when the driver let go of the triggers, and steers back to it.
-    // Triggers always win. Set false to drive exactly as before.
-    public static boolean HEADING_HOLD_ENABLED = true;
+    // hold remembers which way we faced when the stick left center and steers back to it for HOLD_LAUNCH_SECONDS.
+    // After that it lets go, so a wall can square the robot up and it stays square. Triggers always win.
+    // OFF until a practice log shows it really reduces launch twist: compare a run with it on and one with it off.
+    public static boolean HEADING_HOLD_ENABLED = false;
+    public static double HOLD_LAUNCH_SECONDS = 0.7;
     public static double HOLD_KP = 0.03;              // turn power per degree off target
     public static double HOLD_KD = 0.003;             // turn power per degree/second of spin (the brake on the P)
     public static double HOLD_MAX_TURN = 0.3;         // never steal more than this from driving
     public static double HOLD_DEADBAND_DEG = 1.5;     // closer than this counts as on target: no correction
-    public static double HOLD_SETTLE_DEG_PER_SEC = 10; // save the new heading only once the spin has died down
+    public static double HOLD_SETTLE_DEG_PER_SEC = 10; // don't hold if the robot was already spinning when the launch began
     // BRAKE: at zero power the motors resist turning instead of coasting, so the robot stops sooner and
     // is harder to shove. Applied the first time TeleOp drives, so autos keep Pedro's own setting.
     public static boolean BRAKE_ENABLED = true;
@@ -70,7 +72,8 @@ public class Drivebase implements Subsystem {
     private boolean limited = false;
     private int limitCount = 0;
     private boolean teleOpSetupDone = false;
-    private double holdTargetDeg = Double.NaN;          // NaN = not holding (turning, or still settling)
+    private double holdTargetDeg = Double.NaN;          // NaN = not holding
+    private double launchTime = -1;                     // when the stick left center; -1 = stick is centered
     private double lastHeadingDeg = Double.NaN, lastHeadingTime = 0, turnRateDegPerSec = 0;
 
     public Drivebase(HardwareMap hardwareMap) {
@@ -115,7 +118,7 @@ public class Drivebase implements Subsystem {
         double drive  = -gamepad.left_stick_y;   // forward / backward
         double strafe =  gamepad.left_stick_x;   // left / right (sideways)
         double turn   =  gamepad.right_trigger - gamepad.left_trigger;   // spin (+ = clockwise)
-        turn = headingHold(turn, headingRadians);
+        turn = headingHold(turn, headingRadians, Math.hypot(drive, strafe));
 
         double forward = drive;
         double right   = strafe;
@@ -140,11 +143,11 @@ public class Drivebase implements Subsystem {
     }
 
     /*
-     * Heading hold. Returns the turn power to use: the driver's own while a trigger is pressed,
-     * otherwise a correction back to the saved heading. Heading is counter-clockwise positive;
+     * Heading hold. Returns the turn power to use: the driver's own while a trigger is pressed, a correction
+     * back to the saved heading during a launch, and 0 the rest of the time. Heading is counter-clockwise positive;
      * the returned turn is clockwise positive (like the triggers), hence the minus sign at the end.
      */
-    private double headingHold(double driverTurn, double headingRadians) {
+    private double headingHold(double driverTurn, double headingRadians, double stick) {
         double now = clock.seconds();
         double headingDeg = Math.toDegrees(headingRadians);
         double dt = now - lastHeadingTime;
@@ -163,14 +166,17 @@ public class Drivebase implements Subsystem {
         lastHeadingDeg = headingDeg;
         lastHeadingTime = now;
 
+        boolean newLaunch = false;
+        if (stick < 0.1) launchTime = -1;
+        else if (launchTime < 0) { launchTime = now; newLaunch = true; }
+
         if (!HEADING_HOLD_ENABLED || Math.abs(driverTurn) > 0.05) {
             holdTargetDeg = Double.NaN;                  // the driver is turning: hands off
             return driverTurn;
         }
-        if (Double.isNaN(holdTargetDeg)) {
-            if (Math.abs(turnRateDegPerSec) > HOLD_SETTLE_DEG_PER_SEC) return 0;   // still spinning down
-            holdTargetDeg = headingDeg;
-        }
+        if (newLaunch && Math.abs(turnRateDegPerSec) <= HOLD_SETTLE_DEG_PER_SEC) holdTargetDeg = headingDeg;
+        if (launchTime < 0 || now - launchTime > HOLD_LAUNCH_SECONDS) holdTargetDeg = Double.NaN;   // launch over: let go
+        if (Double.isNaN(holdTargetDeg)) return 0;
         double error = wrapDegrees(holdTargetDeg - headingDeg);
         if (Math.abs(error) < HOLD_DEADBAND_DEG) return 0;
         double ccw = HOLD_KP * error - HOLD_KD * turnRateDegPerSec;
@@ -180,13 +186,13 @@ public class Drivebase implements Subsystem {
 
     private static double wrapDegrees(double deg) { return Math.IEEEremainder(deg, 360.0); }
 
-    /** Forget the saved heading (call after a HOME reset); a new one is saved once the robot is still. */
+    /** Forget the saved heading (call after a HOME reset); the next launch saves a new one. */
     public void releaseHeadingHold() { holdTargetDeg = Double.NaN; }
 
     /** One telemetry line: what heading hold is doing. */
     public String headingHoldStatus() {
         if (!HEADING_HOLD_ENABLED) return "off";
-        if (Double.isNaN(holdTargetDeg)) return "turning / settling";
+        if (Double.isNaN(holdTargetDeg)) return "ready";
         return String.format("holding %.0f deg (off by %.1f)", holdTargetDeg, wrapDegrees(holdTargetDeg - lastHeadingDeg));
     }
 
