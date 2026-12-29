@@ -64,7 +64,7 @@ public class PowerLogger {
     // Drive wheel encoder -> wheel surface speed. goBILDA 5203 312 RPM = 537.7 ticks per motor turn.
     // WHEEL_TURNS_PER_MOTOR_TURN: 1.0 direct drive; 1.5 for a 24T motor pulley driving a 16T wheel pulley.
     public static double DRIVE_TICKS_PER_MOTOR_REV = 537.7;
-    public static double WHEEL_TURNS_PER_MOTOR_TURN = 1.0;
+    public static double WHEEL_TURNS_PER_MOTOR_TURN = 1.5;   // 24T motor pulley -> 16T wheel pulley (312 RPM motors, 468 RPM wheels)
     public static double WHEEL_DIAMETER_IN = 104.0 / 25.4;
 
     // ---- values other code hands us (cheap static hand-offs, no hub reads) ----
