@@ -4,5 +4,8 @@
   "rpmLossPerShot": 0.06,
   "launchAngleDeg": 66,
   "extractorDownPos": 0.35,
-  "driveSpeedScale": 0.8
+  "driveSpeedScale": 1.28,
+  "driveAccelG": 0.59,
+  "strafeScale": 0.78,
+  "turnScale": 1.46
 }
