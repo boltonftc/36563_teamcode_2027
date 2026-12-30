@@ -4,6 +4,7 @@
   "files": [
     "Drivebase.java",
     "Extractor.java",
+    "Feeder.java",
     "Flywheel.java",
     "Indexer.java",
     "Intake.java",

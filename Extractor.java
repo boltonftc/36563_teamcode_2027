@@ -18,8 +18,8 @@ public class Extractor implements Subsystem {
     }
 
     // Servo numbers (0.0 .. 1.0) for each state. FIND YOURS with Extractor Calibrate!
-    private static final double STOWED_POS   = 0.10;
-    private static final double DEPLOYED_POS = 0.75;
+    private static final double STOWED_POS   = 0.40;  //down
+    private static final double DEPLOYED_POS = 0.10; //up
 
     private final Servo servo;                 // null if this robot has no "extractor" configured
     private State state = State.STOWED;        // where we WANT the arm to be
