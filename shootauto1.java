@@ -30,7 +30,9 @@ public class shootauto1 extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         Robot robot = new Robot(hardwareMap);
+        // STUDENT-CODE-BEGIN   power log
         robot.power.attach(this);   // power log: OpMode name, gamepad 1, START time
+        // STUDENT-CODE-END
 
         PinpointLocalizer localizer = new PinpointLocalizer(hardwareMap);
         MecanumDrivetrainSubsystem drivetrain = new MecanumDrivetrainSubsystem(hardwareMap);
