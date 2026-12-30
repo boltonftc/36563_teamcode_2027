@@ -13,6 +13,7 @@
     "MecanumDrivetrainSubsystem.java",
     "MecanumKinematics.java",
     "PinpointLocalizer.java",
+    "PowerLogger.java",
     "Robot.java",
     "RobotConfig.java",
     "ShootAutoMid.java",
@@ -26,6 +27,7 @@
     "shootauto3.java",
     "shootauto3V2.java",
     "simplepark.java",
-    "PowerLogger.java"
+    "test_auto2.java",
+    "ShootAutoMid25Tip.java"
   ]
 }

@@ -7,5 +7,8 @@
   "driveSpeedScale": 1.28,
   "driveAccelG": 0.59,
   "strafeScale": 0.78,
-  "turnScale": 1.46
+  "turnScale": 1.46,
+  "batteryMohm": 110,
+  "shooterFacingDeg": 0,
+  "feederDirection": 1
 }
